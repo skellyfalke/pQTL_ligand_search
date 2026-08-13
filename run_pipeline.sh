@@ -53,7 +53,7 @@ require_file() {
 
 run_branch() {
     local branch_dir="$1" bed_add_script="$2" process_files_script="$3" \
-          gec_script="$4" process_blocks_script="$5" total_fraction_script="$6"
+          gec_script="$4" process_blocks_script="$5"
 
     (
         cd "$branch_dir" || exit 1
@@ -84,19 +84,14 @@ run_branch() {
         bash "$SCRIPT_DIR/shared/calculate_statistics.sh"
 
         echo "Branch complete: $(pwd)/new_output_results_with_statistics.tsv"
-
-        if [[ -n "$total_fraction_script" ]]; then
-            echo "-- Supplementary: total fraction ($total_fraction_script, not required downstream) --"
-            bash "$SCRIPT_DIR/$total_fraction_script" || echo "WARNING: $total_fraction_script failed (non-critical)."
-        fi
     )
 }
 
 run_branch "." "peptide/updated_GPCRS_BED_ADD.sh" "peptide/updated_process_files.sh" \
-    "peptide/Truly_Final_GPCR_GEC_2.sh" "peptide/process_blocks.sh" "peptide/calculate_total_fraction.sh"
+    "peptide/Truly_Final_GPCR_GEC_2.sh" "peptide/process_blocks.sh"
 
 run_branch "small_molecule_gpcrs" "small_molecule_gpcrs/GPCRS_BED_ADD.sh" "small_molecule_gpcrs/process_files.sh" \
-    "small_molecule_gpcrs/Truly_Final_GPCR_GEC_2.sh" "small_molecule_gpcrs/process_blocks.sh" "small_molecule_gpcrs/calculate_total_fraction.sh"
+    "small_molecule_gpcrs/Truly_Final_GPCR_GEC_2.sh" "small_molecule_gpcrs/process_blocks.sh"
 
 echo
 echo "-- Node 8: Extract ligand gene conservation scores (calculate_phylop_conservation.sh) --"

@@ -5,16 +5,13 @@
 # What this script DOES fetch automatically:
 #   - hg38.phyloP447way.bw   (UCSC, 447-way vertebrate phyloP conservation)
 #   - bigWigAverageOverBed   (UCSC userApps binary, needed by
-#                             calculate_phylop_conservation.sh and
-#                             gene_files/append_across_species_conservation_scores.sh)
+#                             calculate_phylop_conservation.sh)
 #
 # What it CANNOT fetch automatically, and why (printed below as reminders):
 #   - deCODE pQTL summary statistics   -> requires registration/terms of use
 #   - GPCRdb endogenous ligand table   -> exported via their web UI, not a flat file
 #   - MANE hg38 gene coordinates (MANE_hg38.bed) -> needs conversion from the
 #     official MANE annotation (GFF/GTF -> 4-column BED)
-#   - 1000 Genomes GRCh38 phased VCFs  -> large per-chromosome files, choose a
-#     mirror/release yourself
 #   - GEC.jar, PLINK2                  -> separate academic tools, obtain per
 #     your institution's usual process
 set -euo pipefail
@@ -60,14 +57,7 @@ cat <<'EOF'
    and convert it to a 4-column BED (chrom, start, end, gene_name) matching
    MANE_hg38.bed's format.
 
-4. 1000 Genomes GRCh38 phased VCFs (only needed for
-   gene_files/1000_Genomes_Conservation_Score_check.sh)
-   Obtain per-chromosome VCFs named
-       ALL.chr<N>.shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz
-   from the International Genome Sample Resource: https://www.internationalgenome.org/data
-   and place them in decode/vcf (or set VCF_DIR).
-
-5. GEC.jar and PLINK2 (only needed for Truly_Final_GPCR_GEC*.sh)
+4. GEC.jar and PLINK2 (only needed for Truly_Final_GPCR_GEC_2.sh)
    PLINK2: https://www.cog-genomics.org/plink/2.0/
    GEC: obtain per your lab's established source; place gec.jar in this
    directory or set GEC_JAR to its path.

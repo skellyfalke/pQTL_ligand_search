@@ -86,7 +86,7 @@ Run these three steps in order:
    phyloP447way bigWig and the `bigWigAverageOverBed` binary; prints
    manual-step instructions for the inputs that require registration or
    web-UI export (deCODE pQTL summary statistics, the GPCRdb ligand table,
-   MANE gene coordinates, 1000 Genomes VCFs, GEC.jar).
+   MANE gene coordinates, GEC.jar).
 
    ```bash
    cd /path/to/decode
@@ -96,7 +96,7 @@ Run these three steps in order:
 3. **Run the pipeline**, from the same working directory
    (`run_pipeline.sh`) — see the script header for the full list of expected
    input files and environment-variable overrides (`PLINK_DIR`, `GEC_JAR`,
-   `PHYLOP447_BW`, `BIGWIG_AVERAGE_OVER_BED`, `VCF_DIR`).
+   `PHYLOP447_BW`, `BIGWIG_AVERAGE_OVER_BED`).
 
    ```bash
    /path/to/pQTL_ligand_search/run_pipeline.sh
@@ -111,12 +111,10 @@ Run these three steps in order:
 - `scripts/setup/` — dependency installation and public-input download.
 - `scripts/shared/` — steps identical between both ligand branches
   (Nodes 2, 6, 7).
-- `scripts/peptide/` — peptide-ligand branch (Nodes 1, 3, 4, 5), plus
-  supplementary/exploratory statistics scripts not used in the final output.
+- `scripts/peptide/` — peptide-ligand branch (Nodes 1, 3, 4, 5).
 - `scripts/small_molecule_gpcrs/` — small-molecule/amine-ligand branch
   equivalents, where their logic differs from the peptide branch.
-- `scripts/conservation/` — Node 8 (`calculate_phylop_conservation.sh`) plus
-  earlier/alternate conservation-scoring approaches kept for reference.
+- `scripts/conservation/` — Node 8 (`calculate_phylop_conservation.sh`).
 - `scripts/mutation_annotation/` — a separate extension that annotates
   variant/mutation type and CADD scores on top of the core pipeline's output;
   not part of Nodes 1-9 above.
