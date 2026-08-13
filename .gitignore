@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.virtual_documents/
+
+# OS
+.DS_Store
+
+# Editors
+*~
+.~lock.*#
+
+# Pipeline outputs / large inputs (in case scripts are run inside this repo)
+*.bed
+*.bw
+*.bam
+*.bai
+*.vcf
+*.vcf.gz
+*.pgen
+*.pvar
+*.psam
+*.bim
+*.bed.tmp
+*.txt.gz
+*.tab
+gec.jar
+bigWigAverageOverBed
+hg38.phyloP447way.bw

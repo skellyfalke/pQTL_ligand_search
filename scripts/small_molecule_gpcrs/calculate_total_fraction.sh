@@ -1,0 +1,61 @@
+#!/bin/bash
+
+# Define file paths
+cleaned_output_file="cleaned_output_results.tsv"
+modifiers_file="modifiers.tsv"
+summary_stats_dir="./"
+
+# Create a temporary output file
+output_file="cleaned_output_results_with_fraction.tsv"
+header=$(head -n 1 $cleaned_output_file)
+echo -e "${header}\tTotal Fraction" > $output_file
+
+# Function to find the relevant summary_stats.bed file
+find_summary_stats_file() {
+    local receptor=$1
+    find $summary_stats_dir -type f -name "*${receptor}*_summary_stats.bed"
+}
+
+echo "Starting processing..."
+
+# Read the cleaned_output_results.tsv file line by line
+tail -n +2 $cleaned_output_file | while IFS=$'\t' read -r receptor gene fraction; do
+    echo "Processing Receptor: $receptor, Gene: $gene"
+
+    # Find the modified p-value for the gene in modifiers.tsv
+    modified_p_value=$(awk -F'\t' -v gene="$gene" '$1 == gene {print $4}' $modifiers_file)
+    echo "Found modified p-value for Gene $gene: $modified_p_value"
+
+    # Find the corresponding summary_stats.bed file
+    summary_stats_file=$(find_summary_stats_file $receptor)
+    echo "Found summary stats file for Receptor $receptor: $summary_stats_file"
+
+    # If the summary_stats.bed file exists and the modified p-value is found
+    if [ -n "$summary_stats_file" ] && [ -n "$modified_p_value" ]; then
+        echo "Calculating fraction for $summary_stats_file"
+
+        # Count the total number of entries and the number of entries less than the modified p-value
+        total_entries=$(awk -F'\t' 'NR > 1 {print $8}' $summary_stats_file | wc -l)
+        exceeding_entries=$(awk -v mod_pval="$modified_p_value" -F'\t' 'NR > 1 {if ($8 < mod_pval) print $8}' $summary_stats_file | wc -l)
+        
+        # Calculate the fraction
+        if [ "$total_entries" -gt 0 ]; then
+            fraction_exceeding=$(echo "scale=4; $exceeding_entries / $total_entries" | bc)
+        else
+            fraction_exceeding="0"
+        fi
+        echo "Fraction of entries in $summary_stats_file with Pval < $modified_p_value: $fraction_exceeding"
+    else
+        fraction_exceeding="NA"
+        echo "Summary stats file or modified p-value not found for Receptor $receptor and Gene $gene"
+    fi
+
+    # Append the result to the output file
+    echo -e "$receptor\t$gene\t$fraction\t$fraction_exceeding" >> $output_file
+done
+
+# Replace the original cleaned_output_results.tsv with the new file
+mv $output_file $cleaned_output_file
+
+echo "Process completed. Updated file: $cleaned_output_file"
+

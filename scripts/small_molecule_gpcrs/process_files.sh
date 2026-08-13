@@ -1,0 +1,68 @@
+#!/bin/bash
+
+# Read the GPCR_Ligands_bed.tsv file and create an associative array mapping receptor names to gene details
+declare -A genes_dict
+
+echo "Reading GPCR_Ligands_bed.tsv..."
+
+while IFS=$'\t' read -r receptor chr start end gene; do
+    if [[ -z "${genes_dict[$receptor]}" ]]; then
+        genes_dict[$receptor]="${gene},${chr},${start},${end}"
+    else
+        genes_dict[$receptor]+=";${gene},${chr},${start},${end}"
+    fi
+done < GPCR_Ligands_bed.tsv
+
+# Remove duplicate entries in the values of the dictionary
+for receptor in "${!genes_dict[@]}"; do
+    IFS=';' read -ra gene_details <<< "${genes_dict[$receptor]}"
+    unique_gene_details=($(echo "${gene_details[@]}" | tr ' ' '\n' | sort -u | tr '\n' ' '))
+    genes_dict[$receptor]=$(IFS=';'; echo "${unique_gene_details[*]}")
+done
+
+echo "Finished reading GPCR_Ligands_bed.tsv. Contents of genes_dict:"
+for key in "${!genes_dict[@]}"; do
+    echo "$key: ${genes_dict[$key]}"
+done
+
+# Iterate over each file in the directory ending with _variants_summary_stats.bed
+echo "Processing _variants_summary_stats.bed files..."
+
+for filepath in *_variants_summary_stats.bed; do
+    if [[ -f $filepath ]]; then
+        filename=$(basename -- "$filepath")
+        prefix="${filename%_variants_summary_stats.bed}"
+        
+        # Extract the receptor name part (assuming it is the third part after splitting by '_')
+        IFS='_' read -r -a parts <<< "$prefix"
+        receptor="${parts[2]}"
+        
+        echo "Processing file: $filename with receptor: $receptor"
+        
+        # Check if the receptor exists in the genes dictionary
+        if [[ -n "${genes_dict[$receptor]}" ]]; then
+            IFS=';' read -ra gene_details <<< "${genes_dict[$receptor]}"
+            
+            for gene_detail in "${gene_details[@]}"; do
+                IFS=',' read -r gene chr start end <<< "$gene_detail"
+                output_file="${prefix}_${gene}_output_file.tsv"
+                
+                echo "Filtering for gene: $gene in file: $filename"
+                
+                # Use awk to filter the file and append chr, start, and end to the output file
+                awk -v gene="$gene" -v chr="$chr" -v start="$start-100000" -v end="$end+100000" \
+                    'BEGIN { OFS = "\t" } $13 == gene { print $0, chr, start, end }' "$filepath" > "$output_file"
+                
+                echo "Generated output file: $output_file"
+            done
+        else
+            echo "No entry for receptor: $receptor in genes_dict"
+        fi
+    else
+        echo "No matching files found for pattern *_variants_summary_stats.bed"
+    fi
+done
+
+echo "Processing complete."
+
+
