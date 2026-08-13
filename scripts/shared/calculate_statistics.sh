@@ -67,7 +67,7 @@ tail -n +2 $cleaned_output_file | while IFS=$'\t' read -r receptor gene fraction
         # Calculate the percentage of significant genes
         total_genes=$(awk -F'\t' 'NR > 1 {print $13}' $summary_stats_file | sort | uniq | wc -l)
         if [ "$total_genes" -gt 0 ]; then
-            percentage_significant_genes=$(echo "scale=2; ($significant_nearest_genes / $total_genes) * 100" | bc)
+            percentage_significant_genes=$(echo "scale=5; ($significant_nearest_genes / $total_genes) * 100" | bc)
         else
             percentage_significant_genes="0"
         fi
