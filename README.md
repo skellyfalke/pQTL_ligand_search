@@ -21,15 +21,15 @@ branch (Node 8) at the final merge/correlation step.
 ```mermaid
 flowchart TD
     Start(["Start"])
-    N1["Add Genetic Coordinates To GPCR-Ligand Table<br/><br/>GPCRS_ADD_BED.sh"]
-    N2["Create Summary Stats Bed Files (From Decode Files)<br/><br/>summary_stats_create.sh"]
-    N3["Extract Ligand Entries<br/><br/>process_files.sh"]
-    N4["Calculate Modified P-Value<br/><br/>Truly_Final_GPCR_GEC_2.sh"]
-    N5["Find Proportion Of Significant Variants Per Ligand Gene<br/><br/>process_blocks.sh"]
-    N6["Tidy Up Output File<br/><br/>clean_output_file.sh"]
-    N7["Calculate Statistics<br/><br/>calculate_statistics.sh"]
-    N8["Extract Ligand Gene Conservation Scores<br/><br/>calculate_phylop_conservation.sh"]
-    N9["Merge Statistics & Conservation Scores;<br/>Correlation Analysis<br/><br/>Graphing_Results.ipynb"]
+    N1["Add Genetic Coordinates To GPCR-Ligand Table<br/>GPCRS_ADD_BED.sh"]
+    N2["Create Summary Stats Bed Files (From Decode Files)<br/>summary_stats_create.sh"]
+    N3["Extract Ligand Entries<br/>process_files.sh"]
+    N4["Calculate Modified P-Value<br/>Truly_Final_GPCR_GEC_2.sh"]
+    N5["Find Proportion Of Significant Variants Per Ligand Gene<br/>process_blocks.sh"]
+    N6["Tidy Up Output File<br/>clean_output_file.sh"]
+    N7["Calculate Statistics<br/>calculate_statistics.sh"]
+    N8["Extract Ligand Gene Conservation Scores<br/>calculate_phylop_conservation.sh"]
+    N9["Merge Statistics & Conservation Scores;<br/>Correlation Analysis<br/>Graphing_Results.ipynb"]
     End(["End"])
 
     Start --> N1
