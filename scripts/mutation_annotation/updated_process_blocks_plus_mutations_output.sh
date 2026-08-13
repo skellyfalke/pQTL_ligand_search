@@ -58,7 +58,7 @@ for file in *_output_file.tsv; do
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
 
                 # Write the line to the filtered output file for this specific output file
-                echo -e "Chrom\tPos\tName\trsid\teffectAllele\totherAllele\tBeta\tPval\tminus_log10_pval\tSE\tN\tImpMAF\tnearest_gene(s)\tchr\tstart\tend" >> "$filtered_output_file"
+                echo -e "$chr\t$pos\t$id\t$rsid\t$ref\t$alt\t$stat_value\t$col8\t$col9\t$col10\t$col11\t$col12\t$col13\t$gene_start\t$gene_end" >> "$filtered_output_file"
             fi
         fi
     done < "$file"
