@@ -54,8 +54,7 @@ for file in *_output_file.tsv; do
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
             fi
         fi
-    done < <(tail -n +2 "$file")
-    echo "Receptor: $receptor, Gene: $gene, Count: $count, Total: $total"
+    done < "$file"
 
     # Append the results for this output file to the output file
     for gene in "${!total_entries[@]}"; do

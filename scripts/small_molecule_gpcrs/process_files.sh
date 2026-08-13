@@ -5,11 +5,13 @@ declare -A genes_dict
 
 echo "Reading GPCR_Ligands_bed.tsv..."
 
-while IFS=$'\t' read -r receptor chr start end gene; do
-    if [[ -z "${genes_dict[$receptor]}" ]]; then
-        genes_dict[$receptor]="${gene},${chr},${start},${end}"
+while IFS=$'\t' read -r gene receptor ligand ligand_type chr start end; do
+    receptor_upper=${receptor^^}
+    gene_upper=${gene^^}
+    if [[ -z "${genes_dict[$receptor_upper]}" ]]; then
+        genes_dict[$receptor_upper]="${gene_upper},${chr},${start},${end}"
     else
-        genes_dict[$receptor]+=";${gene},${chr},${start},${end}"
+        genes_dict[$receptor_upper]+=";${gene_upper},${chr},${start},${end}"
     fi
 done < GPCR_Ligands_bed.tsv
 
@@ -35,7 +37,7 @@ for filepath in *_variants_summary_stats.bed; do
         
         # Extract the receptor name part (assuming it is the third part after splitting by '_')
         IFS='_' read -r -a parts <<< "$prefix"
-        receptor="${parts[2]}"
+        receptor="${parts[2]^^}"
         
         echo "Processing file: $filename with receptor: $receptor"
         
@@ -45,12 +47,14 @@ for filepath in *_variants_summary_stats.bed; do
             
             for gene_detail in "${gene_details[@]}"; do
                 IFS=',' read -r gene chr start end <<< "$gene_detail"
+                start_window=$(( start - 100000 )); (( start_window < 0 )) && start_window=0
+                stop_window=$(( end + 100000 ))
                 output_file="${prefix}_${gene}_output_file.tsv"
-                
+
                 echo "Filtering for gene: $gene in file: $filename"
-                
+
                 # Use awk to filter the file and append chr, start, and end to the output file
-                awk -v gene="$gene" -v chr="$chr" -v start="$start-100000" -v end="$end+100000" \
+                awk -v gene="$gene" -v chr="$chr" -v start="$start_window" -v end="$stop_window" \
                     'BEGIN { OFS = "\t" } $13 == gene { print $0, chr, start, end }' "$filepath" > "$output_file"
                 
                 echo "Generated output file: $output_file"

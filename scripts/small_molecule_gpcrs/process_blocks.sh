@@ -44,9 +44,6 @@ for file in *_output_file.tsv; do
         gene=$col13
         col8_value=$col8
 
-        # Debug: Print the gene and col8 value to verify correct columns
-        echo "Gene: $gene, Column 8 Value: $col8_value"
-
         if [[ -n "${modifiers_values[$gene]}" ]]; then
             modifier_value=${modifiers_values[$gene]}
             total_entries["$gene"]=$((total_entries["$gene"] + 1))
@@ -54,7 +51,7 @@ for file in *_output_file.tsv; do
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
             fi
         fi
-    done < <(tail -n +2 "$file")
+    done < "$file"
 
     # Append the results for this output file to the output file
     for gene in "${!total_entries[@]}"; do
