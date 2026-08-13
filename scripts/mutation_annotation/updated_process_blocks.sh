@@ -53,14 +53,10 @@ for file in *_output_file.tsv; do
             modifier_value=${modifiers_values[$gene]}
             total_entries["$gene"]=$((total_entries["$gene"] + 1))
 
-            # Convert col8_value and modifier_value from scientific notation to decimal using printf
-            col8_value_decimal=$(printf "%.5f" "$col8_value")
-            modifier_value_decimal=$(printf "%.5f" "$modifier_value")
-
-            # Debug: Print values before running the bc command
-            #echo "Debug: col8_value=$col8_value_decimal, modifier_value=$modifier_value_decimal"
-
-            if (( $(echo "$col8_value_decimal < $modifier_value_decimal" | bc -l) )); then
+            # Use awk, not bc, for this comparison: bc cannot parse
+            # scientific notation (e.g. "7.204e-05"), which real Pval
+            # columns contain.
+            if awk -v a="$col8_value" -v b="$modifier_value" 'BEGIN{exit !(a<b)}'; then
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
             fi
         fi

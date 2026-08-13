@@ -51,7 +51,10 @@ for file in *_output_file.tsv; do
         if [[ -n "${modifiers_values[$gene]}" ]]; then
             modifier_value=${modifiers_values[$gene]}
             total_entries["$gene"]=$((total_entries["$gene"] + 1))
-            if (( $(echo "$col8_value < $modifier_value" | bc -l) )); then
+            # Use awk, not bc, for this comparison: bc cannot parse
+            # scientific notation (e.g. "7.204e-05"), which real Pval
+            # columns contain.
+            if awk -v a="$col8_value" -v b="$modifier_value" 'BEGIN{exit !(a<b)}'; then
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
 
                 # Write the line to the filtered output file for this specific output file

@@ -58,11 +58,10 @@ for file in *_output_file.tsv; do
             modifier_value=${modifiers_values[$gene]}
             total_entries["$gene"]=$((total_entries["$gene"] + 1))
 
-            # Convert col8_value and modifier_value from scientific notation to decimal using printf
-            col8_value_decimal=$(printf "%.5f" "$col8_value")
-            modifier_value_decimal=$(printf "%.5f" "$modifier_value")
-
-            if (( $(echo "$col8_value_decimal < $modifier_value_decimal" | bc -l) )); then
+            # Use awk, not bc, for this comparison: bc cannot parse
+            # scientific notation (e.g. "7.204e-05"), which real Pval
+            # columns contain.
+            if awk -v a="$col8_value" -v b="$modifier_value" 'BEGIN{exit !(a<b)}'; then
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
                 # Write the line to the filtered output file
                 echo -e "$chr\t$pos\t$id\t$rsid\t$ref\t$alt\t$stat_value\t$col8\t$col9\t$col10\t$col11\t$col12\t$col13\t$gene_start\t$gene_end" >> "$filtered_output_file"
