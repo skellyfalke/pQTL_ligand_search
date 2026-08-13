@@ -68,7 +68,7 @@ for file in *_output_file.tsv; do
                 echo -e "$chr\t$pos\t$id\t$rsid\t$ref\t$alt\t$stat_value\t$col8\t$col9\t$col10\t$col11\t$col12\t$col13\t$gene_start\t$gene_end" >> "$filtered_output_file"
             fi
         fi
-    done < <(tail -n +2 "$file")
+    done < "$file"
 
     # Print after processing the file
     echo "Finished processing: $receptor"

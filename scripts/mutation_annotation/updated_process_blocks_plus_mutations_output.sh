@@ -58,7 +58,7 @@ for file in *_output_file.tsv; do
                 echo -e "Chrom\tPos\tName\trsid\teffectAllele\totherAllele\tBeta\tPval\tminus_log10_pval\tSE\tN\tImpMAF\tnearest_gene(s)\tchr\tstart\tend" >> "$filtered_output_file"
             fi
         fi
-    done < <(tail -n +2 "$file")
+    done < "$file"
 
     # Append the results for this output file to the output file
     for gene in "${!total_entries[@]}"; do

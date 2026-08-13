@@ -64,7 +64,7 @@ for file in *_output_file.tsv; do
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
             fi
         fi
-    done < <(tail -n +2 "$file")
+    done < "$file"
 
     # Debug: After processing file, print receptor-ligand and entries
     echo "Finished processing: $receptor_ligand"
