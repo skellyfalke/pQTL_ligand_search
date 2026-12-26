@@ -23,7 +23,10 @@ declare -A unique_entries
 # Check if the directory exists
 if [ -d "$directory" ]; then
   for input_file in "$input_dir"/*_output_file.tsv; do
-    while IFS=$'\t' read -r _ _ _ _ _ _ _ _ _ _ _ _ Ligand Chrom Start Stop; do
+    # Node 3 output layout: 1-13 deCODE + nearest_gene, 14 LIGAND,
+    # 15-17 window chrom/start/stop.  (Before the window fix the ligand sat
+    # in column 13 and the window in 14-16; hence the extra placeholder.)
+    while IFS=$'\t' read -r _ _ _ _ _ _ _ _ _ _ _ _ _ Ligand Chrom Start Stop; do
       file="${directory}/${Chrom}_hg38.pgen"
 
       if [[ -f "$file" ]]; then
@@ -34,7 +37,7 @@ if [ -d "$directory" ]; then
         region="${chr_num}:${new_start}-${new_stop}"
         output_prefix="${chr_num}_${new_start}_${new_stop}_${Ligand}"
 
-        if grep -q "$region" "$processed_regions_file"; then
+        if grep -qxF "$region" "$processed_regions_file"; then
           echo "Region $region already processed. Skipping."
           continue
         fi
@@ -50,7 +53,7 @@ if [ -d "$directory" ]; then
         fi
 
         if java -jar "$gec_jar" -Xmx1g --effect-number --plink-binary "${output_prefix}" \
-          --maf 0.05 --genome --out "${output_prefix}"; then
+          --maf "${MAF_CUT:-0.05}" --genome --out "${output_prefix}"; then
           echo "GEC completed: ${output_prefix}.sum"
 
           if [[ -f "${output_prefix}.sum" ]]; then

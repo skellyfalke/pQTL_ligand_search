@@ -1,6 +1,9 @@
 #!/bin/bash
 
 # Read the GPCR_Ligands_bed.tsv file and create an associative array mapping receptor names to gene details
+# MAF floor; must match the --maf passed to GEC in Node 4.
+MAF_CUT="${MAF_CUT:-0.05}"
+
 declare -A genes_dict
 
 echo "Reading GPCR_Ligands_bed.tsv..."
@@ -54,8 +57,14 @@ for filepath in *_variants_summary_stats.bed; do
                 echo "Filtering for gene: $gene in file: $filename"
 
                 # Use awk to filter the file and append chr, start, and end to the output file
+                # Window + MAF selection (see peptide branch for rationale).
+                # Output columns: 1-13 original, 14 = LIGAND, 15-17 = window chr/start/stop.
                 awk -v gene="$gene" -v chr="$chr" -v start="$start_window" -v end="$stop_window" \
-                    'BEGIN { OFS = "\t" } $13 == gene { print $0, chr, start, end }' "$filepath" > "$output_file"
+                    -v mafcut="$MAF_CUT" \
+                    'BEGIN { OFS = "\t" }
+                     NR==1 { next }
+                     $1 == chr && $2+0 >= start && $2+0 <= end && $12+0 >= mafcut {
+                         print $0, gene, chr, start, end }' "$filepath" > "$output_file"
                 
                 echo "Generated output file: $output_file"
             done

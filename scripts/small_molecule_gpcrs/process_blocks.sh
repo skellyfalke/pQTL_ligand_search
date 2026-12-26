@@ -1,74 +1,79 @@
 #!/bin/bash
+# Node 5: proportion of tested variants in each ligand window that pass the
+# ligand's GEC-derived significance threshold.
+#
+# Input : *_output_file.tsv from Node 3.  Columns:
+#           1-13 deCODE summary stats + nearest_gene(s)
+#           14   LIGAND (the gene whose window this file is)
+#           15-17 window chrom / start / stop
+#         modifiers.tsv from Node 4.
+# Output: output_results.tsv  (Receptor, Gene, Fraction, N_tested, N_significant)
+#
+# The ligand is read from column 14, not from the nearest-gene annotation in
+# column 13: since Node 3 now selects variants by genomic window, most variants
+# in the window have some other nearest gene.
+set -uo pipefail
 
-# Path to the modifiers file
-modifiers_file="modifiers.tsv"
-output_file="output_results.tsv"
+modifiers_file="${MODIFIERS_FILE:-modifiers.tsv}"
+output_file="${OUTPUT_RESULTS:-output_results.tsv}"
+MAF_CUT="${MAF_CUT:-0.05}"
 
-# Read the modifiers file and store the values in an associative array
 declare -A modifiers_values
 while IFS=$'\t' read -r uniprot region modifier modified_p_value; do
-    modifiers_values["$uniprot"]=$modified_p_value
+    [[ -z "${uniprot:-}" ]] && continue
+    modifiers_values["${uniprot^^}"]=$modified_p_value
 done < <(tail -n +2 "$modifiers_file")
 
-# Output header to the result file
-echo -e "Receptor\tGene\tFraction" > "$output_file"
+echo -e "Receptor\tGene\tFraction\tN_tested\tN_significant" > "$output_file"
 
-# Function to extract the receptor name from the file prefix
+# Receptor name from the filename prefix: drop pure-numeric tokens, drop the
+# ligand token, de-duplicate, join remaining aliases with commas.
 extract_receptor() {
-    local prefix="$1"
+    local prefix="$1" ligand="$2"
+    local -a parts out=()
     IFS='_' read -r -a parts <<< "$prefix"
-    receptors=()
+    local part e dup
     for part in "${parts[@]}"; do
-        if ! [[ "$part" =~ ^[0-9]+$ ]]; then
-            if [[ ! " ${receptors[@]} " =~ " ${part} " ]]; then
-                receptors+=("$part")
-            fi
-        fi
+        [[ "$part" =~ ^[0-9]+$ ]] && continue
+        [[ "${part^^}" == "${ligand^^}" ]] && continue
+        dup=0
+        for e in "${out[@]:-}"; do [[ "$e" == "$part" ]] && dup=1; done
+        (( dup )) || out+=("$part")
     done
-    echo "${receptors[*]}"
+    local IFS=','
+    echo "${out[*]}"
 }
 
-# Iterate over each output_file.tsv in the directory
+shopt -s nullglob
 for file in *_output_file.tsv; do
     file_prefix=$(basename "$file" "_output_file.tsv")
-    
-    # Extract receptor name
-    receptor=$(extract_receptor "$file_prefix")
-    
-    # Initialize a count for each gene and total count
-    declare -A count_entries
-    declare -A total_entries
 
-    # Iterate over each line in the output file
-    while IFS=$'\t' read -r chr pos id rsid ref alt stat_value col8 col9 col10 col11 col12 col13 gene_start gene_end; do
-        gene=$col13
-        col8_value=$col8
+    # Ligand is constant within a file; take it from the first data row.
+    ligand=$(awk -F'\t' 'NF>=14 {print toupper($14); exit}' "$file")
+    if [[ -z "$ligand" ]]; then
+        echo "  skip $file (no data rows)" >&2
+        continue
+    fi
 
-        if [[ -n "${modifiers_values[$gene]}" ]]; then
-            modifier_value=${modifiers_values[$gene]}
-            total_entries["$gene"]=$((total_entries["$gene"] + 1))
-            # Use awk, not bc, for this comparison: bc cannot parse
-            # scientific notation (e.g. "7.204e-05"), which real Pval
-            # columns contain.
-            if awk -v a="$col8_value" -v b="$modifier_value" 'BEGIN{exit !(a<b)}'; then
-                count_entries["$gene"]=$((count_entries["$gene"] + 1))
-            fi
-        fi
-    done < "$file"
+    thr="${modifiers_values[$ligand]:-}"
+    if [[ -z "$thr" ]]; then
+        echo "  skip $file (no threshold for ligand $ligand in $modifiers_file)" >&2
+        continue
+    fi
 
-    # Append the results for this output file to the output file
-    for gene in "${!total_entries[@]}"; do
-        count=${count_entries[$gene]:-0}
-        total=${total_entries[$gene]}
-        fraction=$(echo "scale=5; $count / $total" | bc -l)
-        echo -e "$receptor\t$gene\t$fraction" >> "$output_file"
-    done
+    receptor=$(extract_receptor "$file_prefix" "$ligand")
 
-    # Unset the count_entries and total_entries arrays for the next file
-    unset count_entries
-    unset total_entries
+    read -r total count < <(awk -F'\t' -v thr="$thr" -v mafcut="$MAF_CUT" '
+        NF>=14 && $12+0 >= mafcut { t++; if ($8+0 < thr) c++ }
+        END { printf "%d %d\n", t+0, c+0 }' "$file")
+
+    if (( total > 0 )); then
+        fraction=$(awk -v c="$count" -v t="$total" 'BEGIN{printf "%.6f", c/t}')
+    else
+        fraction="0.000000"
+    fi
+
+    printf "%s\t%s\t%s\t%d\t%d\n" "$receptor" "$ligand" "$fraction" "$total" "$count" >> "$output_file"
 done
 
-# Indicate script completion
-echo "Script completed. Results written to $output_file"
-
+echo "Node 5 complete. Results written to $output_file"

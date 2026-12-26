@@ -7,6 +7,14 @@ GPCR-ligand pairs. Includes a downstream analysis testing whether the
 proportion of significant variants for a ligand is associated with the
 ligand gene's evolutionary conservation (phyloP, 447-way vertebrate).
 
+> **See [CHANGELOG.md](CHANGELOG.md).** The 2026-12-26 revision fixes how the
+> tested variant set is built: variants are now selected by genomic window
+> rather than by nearest-gene annotation, and both the tested set and the
+> genome-wide background are restricted to the same minor-allele-frequency
+> range GEC is run over. This changes the headline result from 4/23 pairs
+> (17.4%) to 1/23 (4.3%). Results produced by earlier versions should not be
+> cited.
+
 This repository contains **code only**. No genomic data, summary statistics,
 or genotype files are included — see [Setup](#setup) for how to obtain the
 required inputs.
@@ -52,6 +60,26 @@ flowchart TD
 `run_pipeline.sh` runs Nodes 1-8 for both branches in sequence. Node 9 (merge
 and correlation analysis) is the `scripts/analysis/Graphing_Results.ipynb`
 notebook, run separately.
+
+### Key parameter
+
+`MAF_CUT` (default `0.05`) is shared by Node 3 (variant selection), Node 4
+(GEC's `--maf`), Node 5 (the ligand fraction) and Node 7 (the genome-wide
+background). These must agree: GEC's effective number of independent tests is
+computed over common variants, so applying it to a set containing rare variants
+understates the testing burden. Override it for the whole run with
+`MAF_CUT=0.01 ./run_pipeline.sh`.
+
+### Node 3 output layout
+
+| Columns | Contents |
+|---|---|
+| 1-13 | deCODE summary statistics + `nearest_gene(s)` |
+| 14 | **LIGAND** - the gene whose window this file covers |
+| 15-17 | window chromosome, start, stop |
+
+Column 14 matters: since selection is by coordinate, the nearest gene in column
+13 is usually *not* the ligand. Nodes 4 and 5 both key on column 14.
 
 ## Requirements
 
@@ -118,8 +146,8 @@ Run these three steps in order:
 - `scripts/mutation_annotation/` — a separate extension that annotates
   variant/mutation type and CADD scores on top of the core pipeline's output;
   not part of Nodes 1-9 above.
-- `scripts/analysis/` — Node 9 (`Graphing_Results.ipynb`) and a supplementary
-  standalone plotting script.
+- `scripts/analysis/` — Node 9 (`Graphing_Results.ipynb`), `power_analysis.py`,
+  and a supplementary standalone plotting script.
 
 ## Notes
 

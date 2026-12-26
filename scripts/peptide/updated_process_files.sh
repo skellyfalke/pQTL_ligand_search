@@ -25,6 +25,8 @@
 set -euo pipefail
 
 GPCR_FILE="GPCR_Ligands_bed.tsv"
+# Minor-allele-frequency floor; must match the --maf passed to GEC in Node 4.
+MAF_CUT="${MAF_CUT:-0.05}"
 BED_GLOB="*_variants_summary_stats.bed"
 
 [[ -f "$GPCR_FILE" ]] || { echo "Error: $GPCR_FILE not found." >&2; exit 1; }
@@ -95,9 +97,17 @@ for filepath in $BED_GLOB; do
         output_file="${prefix}_${gene}_output_file.tsv"
         echo "  Extracting gene $gene (${chr}:${start_window}-${stop_window}) -> $output_file"
 
+        # Select variants by GENOMIC WINDOW (gene +/- 100 kb), not by nearest-gene
+        # annotation, so that the tested set is the same region whose LD structure
+        # GEC uses to set the significance threshold.  Also apply the same MAF cut
+        # that GEC is run with, so the correction covers the variants it is applied to.
+        # Output columns: 1-13 original, 14 = LIGAND, 15-17 = window chr/start/stop.
         awk -v gene="$gene" -v chr="$chr" -v start_w="$start_window" -v stop_w="$stop_window" \
+            -v mafcut="$MAF_CUT" \
             'BEGIN { OFS="\t" }
-             toupper($13) == gene { $13 = gene; print $0, chr, start_w, stop_w }' \
+             NR==1 { next }
+             $1 == chr && $2+0 >= start_w && $2+0 <= stop_w && $12+0 >= mafcut {
+                 print $0, gene, chr, start_w, stop_w }' \
              "$filepath" > "$output_file"
     done
 done
