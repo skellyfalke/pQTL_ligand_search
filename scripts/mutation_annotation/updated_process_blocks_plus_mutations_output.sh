@@ -1,6 +1,9 @@
 #!/bin/bash
 
 # Path to the modifiers file
+# MAF floor; must match Nodes 3/4/5/7.
+MAF_CUT="${MAF_CUT:-0.05}"
+
 modifiers_file="modifiers.tsv"
 output_file="output_results.tsv"
 
@@ -44,9 +47,14 @@ for file in *_output_file.tsv; do
     echo -e "Chrom\tPos\tName\trsid\teffectAllele\totherAllele\tBeta\tPval\tminus_log10_pval\tSE\tN\tImpMAF\tnearest_gene(s)\tchr\tstart\tend" > "$filtered_output_file"
 
     # Iterate over each line in the output file
-    while IFS=$'\t' read -r chr pos id rsid ref alt stat_value col8 col9 col10 col11 col12 col13 gene_start gene_end; do
-        gene=$col13
+    # Node 3 layout since 2026-12-26: 14 = LIGAND, 15-17 = window.
+    # Column 13 is the variant's own nearest gene, which after the switch to
+    # window-based selection is usually NOT the ligand.
+    while IFS=$'\t' read -r chr pos id rsid ref alt stat_value col8 col9 col10 col11 col12 col13 ligand win_chr win_start win_end; do
+        gene=${ligand^^}
         col8_value=$col8
+        # Same MAF floor as Nodes 3/4/5/7: ImpMAF is column 12.
+        awk -v m="$col12" -v c="$MAF_CUT" 'BEGIN{exit !(m+0>=c+0)}' || continue
 
         if [[ -n "${modifiers_values[$gene]}" ]]; then
             modifier_value=${modifiers_values[$gene]}
@@ -58,7 +66,7 @@ for file in *_output_file.tsv; do
                 count_entries["$gene"]=$((count_entries["$gene"] + 1))
 
                 # Write the line to the filtered output file for this specific output file
-                echo -e "$chr\t$pos\t$id\t$rsid\t$ref\t$alt\t$stat_value\t$col8\t$col9\t$col10\t$col11\t$col12\t$col13\t$gene_start\t$gene_end" >> "$filtered_output_file"
+                echo -e "$chr\t$pos\t$id\t$rsid\t$ref\t$alt\t$stat_value\t$col8\t$col9\t$col10\t$col11\t$col12\t$col13\t$ligand\t$win_chr\t$win_start\t$win_end" >> "$filtered_output_file"
             fi
         fi
     done < "$file"

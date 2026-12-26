@@ -1,6 +1,9 @@
 #!/bin/bash
 
 # Path to the modifiers file
+# MAF floor; must match Nodes 3/4/5/7.
+MAF_CUT="${MAF_CUT:-0.05}"
+
 modifiers_file="modifiers.tsv"
 output_file="output_results.tsv"
 output_file_with_counts="output_results_with_counts.tsv"
@@ -45,9 +48,14 @@ for file in *_output_file.tsv; do
     declare -A total_entries
 
     # Iterate over each line in the output file
-    while IFS=$'\t' read -r chr pos id rsid ref alt stat_value col8 col9 col10 col11 col12 col13 gene_start gene_end; do
-        gene=$col13
+    # Node 3 layout since 2026-12-26: 14 = LIGAND, 15-17 = window.
+    # Column 13 is the variant's own nearest gene, which after the switch to
+    # window-based selection is usually NOT the ligand.
+    while IFS=$'\t' read -r chr pos id rsid ref alt stat_value col8 col9 col10 col11 col12 col13 ligand win_chr win_start win_end; do
+        gene=${ligand^^}
         col8_value=$col8
+        # Same MAF floor as Nodes 3/4/5/7: ImpMAF is column 12.
+        awk -v m="$col12" -v c="$MAF_CUT" 'BEGIN{exit !(m+0>=c+0)}' || continue
 
         if [[ -n "${modifiers_values[$gene]}" ]]; then
             modifier_value=${modifiers_values[$gene]}
