@@ -7,7 +7,12 @@ GPCR-ligand pairs. Includes a downstream analysis testing whether the
 proportion of significant variants for a ligand is associated with the
 ligand gene's evolutionary conservation (phyloP, 447-way vertebrate).
 
-> **See [CHANGELOG.md](CHANGELOG.md).** The 2026-12-26 revision fixes how the
+> **See [CHANGELOG.md](CHANGELOG.md).** The 2026-12-27 revision removes two
+> pairs whose receptor was the wrong protein entirely (GPCRdb `SSR1` is
+> somatostatin receptor 1; the matched deCODE aptamer measures the unrelated
+> gene `SSR1`, translocon-associated protein alpha) and corrects seven wrong
+> peptide-to-gene assignments in `reference/`. The result is now **0 of 21
+> pairs**. The 2026-12-26 revision fixes how the
 > tested variant set is built: variants are now selected by genomic window
 > rather than by nearest-gene annotation, and both the tested set and the
 > genome-wide background are restricted to the same minor-allele-frequency
@@ -147,7 +152,9 @@ Run these three steps in order:
   variant/mutation type and CADD scores on top of the core pipeline's output;
   not part of Nodes 1-9 above.
 - `scripts/analysis/` — Node 9 (`Graphing_Results.ipynb`), `power_analysis.py`,
-  and a supplementary standalone plotting script.
+  `render_table2.py`, the supplementary volcano pipeline (`volcano_*.py/.awk/.sh`),
+  and the superseded `visualise_variant_scatters_2.py`.
+- `reference/` — hand-maintained peptide-to-gene curation tables read by Node 1.
 
 ## Notes
 

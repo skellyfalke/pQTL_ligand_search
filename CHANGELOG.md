@@ -1,5 +1,91 @@
 # Changelog
 
+## 2026-12-27 — wrong proteins and wrong ligand genes; result 1/23 -> 0/21
+
+Three curation faults, all of the same kind: a biological entity matched by
+name rather than by a stable identifier.
+
+### 1. SSR1 is not a somatostatin receptor (2 pairs removed)
+
+The GPCRdb identifier `SSR1` denotes **somatostatin receptor 1**, whose HGNC
+gene symbol is `SSTR1` (UniProt SSR1_HUMAN, chr14). Node 3 matches receptors by
+scanning filename tokens, and the deCODE aptamer 8106-15 is named for the HGNC
+gene `SSR1` — **translocon-associated protein subunit alpha** (UniProt
+SSRA_HUMAN, chr6), an endoplasmic reticulum protein unrelated to any GPCR.
+
+Both SSR1 pairs therefore measured plasma levels of an ER translocon subunit
+against variation near the somatostatin and cortistatin genes. One of them,
+SSR1-CORT, was the **only surviving hit** after the 2026-12-26 window/MAF fix.
+
+Neither deCODE nor the Olink Explore 3072 panel assays any somatostatin
+receptor, so these pairs cannot be re-tested against the intended protein.
+They are excluded.
+
+### 2. Seven wrong gene assignments in the peptide curation tables
+
+`reference/protein_gene_mapping_final_corrected_updated.tsv` and the file Node 1
+actually reads, `reference/Ligands_GPCR_Ligands_Gene_Name.tsv`, assigned several
+peptides to the wrong precursor gene. Both files also contained contradictory
+duplicate rows, so the join in Node 1 emitted the right and the wrong window for
+the same pair.
+
+| Peptide | was | now |
+|---|---|---|
+| Neuronostatin | GHRH | **SST** — a somatostatin-gene product (Samson et al. 2008, J Biol Chem 283:31949) |
+| Prosaptide | PRNP | **PSAP** — a prosaposin fragment; PRNP is the prion protein |
+| Large Neuromedin N | NMU | **NTS** — NMU is neuromedin U |
+| Pacap-27, Pacap-38 | VIP | **ADCYAP1** |
+| Phi | ADCYAP1 | **VIP** — the VIP gene encodes PHI/PHM |
+| Vip | NTS | **VIP** |
+| Urotensin II-Related Peptide | UTS2 | **UTS2B** |
+
+Only the neuronostatin row affected the deCODE panel: GPR107 was scanned over
+GHRH's window on chr20 instead of SST's on chr3. Rescanned over the correct
+window it yields 0 of 715 common variants, so the headline is unchanged — but
+the pair, its genome-wide background and its conservation score all move.
+
+The rest matter for any extension. GPR37's only pair is prosaptide, and VIPR1
+has eight pairs built on PACAP/PHI/VIP — both receptors are on the Olink panel.
+
+De-duplicating the two tables collapsed 307 -> 107 and 85 -> 85 rows, and the
+regenerated `GPCR_Ligands_bed.tsv` went 257 -> 99 rows. Node 1 reproduces the
+corrected table exactly.
+
+### 3. Table 2 listed gene bodies, not the windows GEC used
+
+Every `Region` in the Table 2 source was the MANE gene body, while the caption
+said "± 100 Kb" and every threshold in `modifiers.tsv` had in fact been computed
+on the padded window. All 21 regions now come from `modifiers.tsv`.
+
+### Results
+
+| | 2026-12-26 | now |
+|---|---|---|
+| Pairs | 23 | **21** |
+| Receptors | 12 | **11** |
+| Pairs with >=1 significant variant | 1 (4.3%) | **0 (0%)**, exact 95% CI 0-16.1% |
+| Conservation correlation | rho = -0.10 (p = 0.66) | **undefined** — the outcome is constant at zero |
+
+A complete null. If the originally reported 17.4% were the true rate, the chance
+of observing 0/21 is 0.018.
+
+### Added
+
+- `scripts/analysis/volcano_{manifest.py,extract.awk,run.sh,plot.py}` —
+  supplementary volcano plots S1-S21, rebuilt on the corrected windows.
+  Replaces `visualise_variant_scatters_2.py`, which is kept for reference but
+  has stale input paths (`DATA_DIR/*.txt.gz` and `DATA_DIR/modifiers.tsv` both
+  moved) and reads gzip through pandas; the awk pass is ~10x faster.
+- `scripts/analysis/render_table2.py` — regenerates the Table 2 image.
+- `reference/` — the two curation tables, now under version control because
+  they are hand-maintained and were the source of these errors.
+
+### Still unverified
+
+`Xenin -> NTS` and `Hcg -> CGB` in the peptide mapping. Xenin's precursor was
+not resolved; hCG beta is really the CGB3/CGB5/CGB8 cluster, and `CGB` does not
+resolve in MANE. Neither is used by any pair in the current panel.
+
 ## 2026-12-26 — window and allele-frequency correction
 
 Two faults were found in how the tested variant set was built. They worked in
