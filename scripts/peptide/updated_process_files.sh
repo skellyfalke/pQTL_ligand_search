@@ -73,10 +73,12 @@ for filepath in $BED_GLOB; do
 
     # candidate tokens start after first two fields (often ID + count)
     receptor_upper=""
+    matched_index=-1
     for ((i=2; i<${#parts[@]}; i++)); do
         token_upper=${parts[i]^^}
         if [[ -n "${genes_dict[$token_upper]:-}" ]]; then
             receptor_upper=$token_upper
+            matched_index=$i
             break
         fi
     done
@@ -85,6 +87,48 @@ for filepath in $BED_GLOB; do
         echo "File: $filename   No matching receptor token found in genes_dict"
         continue
     fi
+
+    # ---- receptor identity assertion -------------------------------------
+    # deCODE names its files <seqid>_<version>_<HGNC gene>_<UniProt entry name>.
+    # The receptor identifiers in GPCR_Ligands_bed.tsv come from GPCRdb, which
+    # uses UniProt entry names, so a genuine receptor always matches the LAST
+    # token. A match at the HGNC position with a different last token means the
+    # identifier has collided with some other protein's gene symbol.
+    #
+    # This is not hypothetical. GPCRdb SSR1 is somatostatin receptor 1 (HGNC
+    # SSTR1, UniProt SSR1_HUMAN, chr14). deCODE file 8106_15_SSR1_SSRA is HGNC
+    # SSR1 = translocon-associated protein alpha (UniProt SSRA_HUMAN, chr6), an
+    # ER protein and not a GPCR. The old matcher accepted it silently and two
+    # pairs were analysed against the wrong protein for months.
+    #
+    # Set ALLOW_IDENTITY_MISMATCH=1 to downgrade this to a warning.
+    last_index=$(( ${#parts[@]} - 1 ))
+    last_token=${parts[$last_index]^^}
+    if (( matched_index != last_index )) && [[ -z "${genes_dict[$last_token]:-}" ]]; then
+        msg="Receptor identity mismatch in '$filename':
+    matched token      : '$receptor_upper' (position $matched_index, the HGNC gene-symbol field)
+    UniProt entry name : '$last_token' (position $last_index) - not a receptor in $GPCR_FILE
+  The GPCRdb identifier '$receptor_upper' is a UniProt entry name, but here it
+  matched a different protein's HGNC gene symbol, so this file measures
+  '$last_token', not '$receptor_upper'. Remove the pair or correct the identifier."
+        if [[ "${ALLOW_IDENTITY_MISMATCH:-0}" == "1" ]]; then
+            echo "WARNING: $msg" >&2
+        else
+            echo "Error: $msg" >&2
+            exit 1
+        fi
+    fi
+
+    # A second receptor matching a different token means the filename is
+    # ambiguous; refuse rather than silently taking the first.
+    for ((i=matched_index+1; i<${#parts[@]}; i++)); do
+        other=${parts[i]^^}
+        if [[ -n "${genes_dict[$other]:-}" && "$other" != "$receptor_upper" ]]; then
+            echo "Error: '$filename' matches two receptors, '$receptor_upper' and '$other'." >&2
+            exit 1
+        fi
+    done
+    # ----------------------------------------------------------------------
 
     echo "File: $filename   Receptor: $receptor_upper"
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-27 (later still) — Node 3 fails on a receptor-identity mismatch
+
+Node 3 matched a receptor by trying each underscore-delimited filename token
+until one appeared in `GPCR_Ligands_bed.tsv`, and took the first hit without
+checking it named the right protein. That is how SSR1 got through.
+
+deCODE names its files `<seqid>_<version>_<HGNC gene>_<UniProt entry name>`,
+and the GPCRdb identifiers in the bed table are UniProt entry names, so a
+genuine receptor always matches the **last** token:
+
+| file | matched | last token |
+|---|---|---|
+| `12963_1_GPR107_GP107_...` | GP107 | GP107 |
+| `13530_5_UTS2R_UR2R_...` | UR2R | UR2R |
+| `13547_5_HTR7_5HT7R_...` | 5HT7R | 5HT7R |
+| `8106_15_SSR1_SSRA_...` | **SSR1** | **SSRA** |
+
+A match at the HGNC position whose last token is not itself a known receptor
+means the identifier has collided with another protein's gene symbol. Node 3
+now treats that as a fatal error naming both identifiers, and also refuses a
+filename that matches two different receptors. `ALLOW_IDENTITY_MISMATCH=1`
+downgrades it to a warning.
+
+Verified both ways against the real filenames: all eleven receptors pass, and
+the SSR1 file stops the run.
+
 ## 2026-12-27 (later) — regenerated at 22 pairs
 
 Fixing the ninth malformed curation row added UR2R-UTS2B, so the whole analysis
