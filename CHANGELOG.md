@@ -1,5 +1,54 @@
 # Changelog
 
+## 2026-12-27 — UKB-PPP adapter, and a cis-pQTL audit that changes what the null can claim
+
+### Node 2 adapter for REGENIE
+
+`scripts/ukbppp/ukbppp_to_bed.sh` converts a UKB-PPP tar to the deCODE BED the
+pipeline reads. Two columns are easy to get wrong and would corrupt the result
+silently:
+
+- **Position.** Each row carries `GENPOS` and an ID such as
+  `22:16692181:G:A:imp:v1`, which disagree by ~1.4 Mb: `GENPOS` is GRCh38, the
+  ID keeps the original GRCh37 coordinate. The pipeline's windows are MANE
+  hg38, so `GENPOS` is the only correct source. This was confirmed empirically:
+  PTH1R's lead cis variant sits at `GENPOS` 46,883,148, inside the hg38 gene
+  body, while its ID says 46,924,638, which is outside it.
+- **Frequency.** `A1FREQ` is the effect-allele frequency over the full 0-1
+  range, so ImpMAF must be folded as `min(A1FREQ, 1-A1FREQ)`. Applying the 0.05
+  floor to `A1FREQ` directly would discard every common variant whose effect
+  allele is the major one.
+
+`LOG10P` is genuinely -log10(p), verified against the CHISQ column. chrX is
+dropped by default (deCODE files have none) and INFO is filtered at 0.3, which
+removes ~230 of 15.5 M rows since UKB-PPP ships pre-filtered.
+
+Sample size is **not** what the UKB-PPP headline suggests: the European
+discovery N per protein is ~33,000, slightly below deCODE's 35,559. This buys
+no power. It is a second platform, not a bigger study.
+
+### Replication
+
+All four deCODE pairs involving PTH1R and GLP1R are null on Olink too, over
+comparable numbers of common variants (69-80% of deCODE's in the same windows).
+
+### The cis-pQTL audit (`scripts/analysis/cis_audit.py`, Table 3)
+
+A null trans result means little if the assay cannot detect genetic effects on
+the receptor itself. Across the eleven receptors, only **LGR4 (35.43) and LGR5
+(8.56)** show a cis-pQTL above genome-wide significance in deCODE. For the
+other nine the strongest common cis variant does not exceed 2.9.
+
+PTH1R shows this can be the assay rather than the protein: **1.84 in deCODE
+against 58.70 in UKB-PPP**, same protein, comparable N, lead variant inside the
+gene body. GLP1R is null in cis on both platforms (2.86, 2.17).
+
+So **11 of the 22 pairs** rest on a receptor assay with a demonstrated
+cis-pQTL (LGR4 4, LGR5 4, PTH1R 3). The headline 0/22 is unchanged, but it
+applies most securely to those 11. Added to the paper as methods 2.6, two
+results paragraphs with Table 3, a discussion paragraph and one abstract
+sentence.
+
 ## 2026-12-27 (later still) — Node 3 fails on a receptor-identity mismatch
 
 Node 3 matched a receptor by trying each underscore-delimited filename token
