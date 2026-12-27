@@ -80,6 +80,50 @@ of observing 0/21 is 0.018.
 - `reference/` — the two curation tables, now under version control because
   they are hand-maintained and were the source of these errors.
 
+### 4. Nine column-shifted rows in the Node 1 input
+
+Nine rows of `reference/Ligands_GPCR_Ligands_Gene_Name.tsv` had been written by
+splitting a multi-word peptide name on whitespace, which shifted the receptor,
+peptide and gene fields out of their columns:
+
+    2/intermedin   adrenomedullin   CALCR
+    peptide        glucagon-like    1-(7-36)
+    n              neuromedin       NTR1
+    ii-related     urotensin        peptide
+
+Most were inert, since `n` and `peptide` match no gene. Two were not: both
+CALCR rows carried `CALCR` in the *gene* column, so adrenomedullin and
+calcitonin were given the receptor's own chr7 coordinates as their ligand
+window. CALCR is not assayed in deCODE, so no published result depended on it.
+
+All nine are rebuilt from the receptor and peptide assignments in
+`ligand_reference_tables/fixed_GPCR_peptide_ligands_reduced_file.tsv`:
+
+| Receptor | Peptide | Gene |
+|---|---|---|
+| CALCR | adrenomedullin 2/intermedin | ADM2 |
+| CALCR | calcitonin (salmon) | CALCA |
+| GLP1R | glucagon-like peptide 1-(7-36) amide | GCG |
+| GLP1R | glucagon-like peptide 1-(7-37) | GCG |
+| NTR1 | large neuromedin n | NTS |
+| NTR1 | large neurotensin | NTS |
+| NTR1 | neuromedin n | NTS |
+| NTR2 | neuromedin n | NTS |
+| UR2R | urotensin ii-related peptide | UTS2B |
+
+`GPCR_Ligands_bed.tsv` goes 99 -> 106 rows. CALCR, NTR1 and NTR2 are not on the
+deCODE panel, and the two GLP1R rows both resolve to GCG, which GLP1R already
+has. **UR2R is on the panel and did not previously have UTS2B**, so this adds a
+22nd testable pair. Its GEC effective number over chr3:191,167,168-191,430,526
+is 196.26 (threshold 2.548e-4) and 0 of 1,310 common variants pass, so the
+result is unchanged in kind: **0 of 22**, exact 95% CI 0-15.4%. The paper and
+figures still state 21 pairs and have not been regenerated.
+
+Note that `calcitonin (salmon)` is a salmon peptide used pharmacologically, not
+a human endogenous ligand, and arguably does not belong in a panel of human
+ligand-receptor pairs. It is restored as the source table has it; CALCR is not
+on the panel either way.
+
 ### Still unverified
 
 `Xenin -> NTS` and `Hcg -> CGB` in the peptide mapping. Xenin's precursor was

@@ -1,10 +1,10 @@
 ACKR3	adrenomedullin	ADM
 CALCR	adrenomedullin	ADM
 GP182	adrenomedullin	ADM
-2/intermedin	adrenomedullin	CALCR
+CALCR	adrenomedullin 2/intermedin	ADM2
 CALCR	amylin	IAPP
 CALCR	calcitonin	CALCA
-(salmon)	calcitonin	CALCR
+CALCR	calcitonin (salmon)	CALCA
 SSR1	cortistatin-14	CORT
 SSR2	cortistatin-14	CORT
 SSR3	cortistatin-14	CORT
@@ -17,14 +17,14 @@ SSR4	cst-17	CORT
 SSR5	cst-17	CORT
 GLP1R	glucagon	GCG
 GLR	glucagon	GCG
-peptide	glucagon-like	1-(7-36)
-peptide	glucagon-like	1-(7-37)
+GLP1R	glucagon-like peptide 1-(7-36) amide	GCG
+GLP1R	glucagon-like peptide 1-(7-37)	GCG
 LSHR	hcg	CGB
-neuromedin	large	n
-neurotensin	large	NTR1
+NTR1	large neuromedin n	NTS
+NTR1	large neurotensin	NTS
 LSHR	lh	LHB
-n	neuromedin	NTR1
-n	neuromedin	NTR2
+NTR1	neuromedin n	NTS
+NTR2	neuromedin n	NTS
 GP107	neuronostatin	SST
 NTR1	neurotensin	NTS
 NTR2	neurotensin	NTS
@@ -90,7 +90,7 @@ PAR4	thrombin	F2
 PTH1R	tip39	PTH2
 PTH2R	tip39	PTH2
 TSHR	tsh	TSHB
-ii-related	urotensin	peptide
+UR2R	urotensin ii-related peptide	UTS2B
 UR2R	urotensin-ii	UTS2
 PACR	vip	VIP
 SCTR	vip	VIP
