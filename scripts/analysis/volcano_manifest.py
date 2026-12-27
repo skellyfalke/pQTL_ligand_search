@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build the 21-pair manifest for the supplementary volcano plots, in the
-same order as Table 2, so the figures number S1..S21 to match the text."""
+"""Build the 22-pair manifest for the supplementary volcano plots, in the
+same order as Table 2, so the figures number S1..S22 to match the text."""
 import csv, json, os, glob
 
 # Run from the decode working directory (or set WORK_DIR), as the rest of

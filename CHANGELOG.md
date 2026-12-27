@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-27 (later) — regenerated at 22 pairs
+
+Fixing the ninth malformed curation row added UR2R-UTS2B, so the whole analysis
+was rerun and every artefact regenerated.
+
+- Table 2, Figure 2, Figure 3 and the volcano set S1-S22 rebuilt from
+  `results_corrected_22pair/`; the paper's counts, confidence interval and
+  supplementary range updated.
+- phyloP for the UTS2B window computed the same way as the rest
+  (`bigWigAverageOverBed`, 447-way, gene body +/-100 kb) = 0.047492. The method
+  was checked by reproducing UTS2's stored -0.179696 exactly.
+- **Figure 2 group-band fix.** `num_group1` was hardcoded at 21 while the
+  peptide frame held 19 rows, so the blue "Peptides" band ran two bars into the
+  lipid/amine group and covered GABBR1-GAD1 and LTB4R-ALOX5. Both band widths
+  now come from `len(df1)` and `len(df2)`, which counts bars rather than pairs -
+  the frames carry an extra alias row for each receptor that has one
+  (`GPR107,GP107`, `UTS2R,UR2R`), so the two counts differ. The same fix is
+  applied to the Figure 2 cell of `Graphing_Results.ipynb` (Node 9), which is
+  where the figure is actually produced. A second cell further down the
+  notebook hardcodes `num_group1 = 19` for a different plot and is left alone,
+  but it is fragile in the same way.
+
+Result: **0 of 22**, exact 95% CI 0-15.4%, across 11 receptors. Conservation
+remains undefined. P(0/22 | true rate 17.4%) = 0.015.
+
 ## 2026-12-27 — wrong proteins and wrong ligand genes; result 1/23 -> 0/21
 
 Three curation faults, all of the same kind: a biological entity matched by

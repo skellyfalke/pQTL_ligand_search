@@ -11,8 +11,8 @@ ligand gene's evolutionary conservation (phyloP, 447-way vertebrate).
 > pairs whose receptor was the wrong protein entirely (GPCRdb `SSR1` is
 > somatostatin receptor 1; the matched deCODE aptamer measures the unrelated
 > gene `SSR1`, translocon-associated protein alpha) and corrects seven wrong
-> peptide-to-gene assignments in `reference/`. The result is now **0 of 21
-> pairs**. The 2026-12-26 revision fixes how the
+> peptide-to-gene assignments in `reference/`, one of which adds a 22nd pair
+> (UR2R-UTS2B). The result is now **0 of 22 pairs**. The 2026-12-26 revision fixes how the
 > tested variant set is built: variants are now selected by genomic window
 > rather than by nearest-gene annotation, and both the tested set and the
 > genome-wide background are restricted to the same minor-allele-frequency
